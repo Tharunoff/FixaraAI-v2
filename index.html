@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fixara AI - Industrial Equipment Assistant</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* CSS Variables */
+        :root {
+            --bg-dark: #080c0f;
+            --bg-panel: #0d1216;
+            --bg-panel-hover: #141b22;
+            --accent-teal: #00d28c;
+            --accent-teal-glow: rgba(0, 210, 140, 0.2);
+            --text-main: #e2e8f0;
+            --text-muted: #8b9baa;
+            --border-color: #1e293b;
+            --font-heading: 'Syne', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --font-body: 'Inter', sans-serif;
+        }
+
+        /* Reset & Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Texture Overlays */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.1) 50%,
+                rgba(0,0,0,0.1)
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.3;
+        }
+
+        .dot-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 20px 20px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Typography Tools */
+        .syne { font-family: var(--font-heading); }
+        .mono { font-family: var(--font-mono); }
+        .teal { color: var(--accent-teal); }
+
+        /* Navbar */
+        nav {
+            height: 64px;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(8, 12, 15, 0.8);
+            backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            position: relative;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo-icon {
+            width: 24px;
+            height: 24px;
+            background: var(--accent-teal);
+            mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>') no-repeat center;
+            -webkit-mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>') no-repeat center;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: var(--text-main);
+        }
+
+        .btn-upload {
+            background: transparent;
+            color: var(--accent-teal);
+            border: 1px solid var(--accent-teal);
+            padding: 0.5rem 1rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-upload:hover {
+            background: var(--accent-teal);
+            color: var(--bg-dark);
+            box-shadow: 0 0 15px var(--accent-teal-glow);
+        }
+
+        /* Mobile Menu Toggle */
+        .mobile-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-main);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        /* Layout */
+        .main-container {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 64px);
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 320px;
+            border-right: 1px solid var(--border-color);
+            background: rgba(13, 18, 22, 0.7);
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-title {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            letter-spacing: 2px;
+            margin-bottom: 1.5rem;
+        }
+
+        .upload-zone {
+            border: 1px dashed var(--accent-teal);
+            border-radius: 4px;
+            padding: 2rem 1rem;
+            text-align: center;
+            cursor: pointer;
+            background: rgba(0, 210, 140, 0.03);
+            transition: all 0.2s;
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-zone:hover, .upload-zone.dragover {
+            background: rgba(0, 210, 140, 0.08);
+            border-color: var(--text-main);
+        }
+
+        .upload-zone .icon {
+            font-size: 1.5rem;
+            color: var(--accent-teal);
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .upload-zone .text {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+        
+        .upload-zone .text span {
+            color: var(--accent-teal);
+            text-decoration: underline;
+        }
+
+        .indexing-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(8, 12, 15, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .indexing-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .progress-bar {
+            width: 80%;
+            height: 4px;
+            background: var(--border-color);
+            border-radius: 2px;
+            margin-bottom: 0.5rem;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: var(--accent-teal);
+            box-shadow: 0 0 10px var(--accent-teal);
+            transition: width 0.1s;
+        }
+
+        .indexing-text {
+            font-size: 0.75rem;
+            color: var(--accent-teal);
+        }
+
+        .doc-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            padding-right: 0.5rem;
+        }
+
+        /* Scrollbar styles */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        .doc-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .doc-card:hover {
+            border-color: var(--accent-teal);
+            background: var(--bg-panel-hover);
+        }
+
+        .doc-icon {
+            color: #ef4444;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .doc-icon svg {
+             width: 20px; height: 20px;
+        }
+
+        .doc-info {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .doc-name {
+            font-size: 0.85rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--text-main);
+        }
+
+        .doc-meta {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--accent-teal);
+            border-radius: 50%;
+            box-shadow: 0 0 5px var(--accent-teal);
+        }
+
+        /* Main Chat Area */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(8, 12, 15, 0.4);
+            position: relative;
+        }
+
+        .chat-header {
+            height: 48px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            background: rgba(13, 18, 22, 0.4);
+        }
+
+        .engine-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.75rem;
+            color: var(--text-main);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-teal);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 210, 140, 0.4); }
+            70% { box-shadow: 0 0 0 6px rgba(0, 210, 140, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 210, 140, 0); }
+        }
+
+        .repo-stats {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            display: flex;
+            gap: 1rem;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+
+        .message.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+        }
+
+        .message.ai .avatar {
+            background: rgba(0, 210, 140, 0.1);
+            color: var(--accent-teal);
+            border: 1px solid var(--accent-teal);
+        }
+
+        .message.user .avatar {
+            background: var(--border-color);
+            color: var(--text-main);
+        }
+
+        .msg-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .msg-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .sender {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .message.ai .sender {
+            color: var(--accent-teal);
+        }
+
+        .timestamp {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .text {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #cbd5e1;
+        }
+
+        .text p { margin-bottom: 0.75rem; }
+        .text p:last-child { margin-bottom: 0; }
+        .text code {
+            font-family: var(--font-mono);
+            background: var(--bg-panel);
+            padding: 0.15rem 0.3rem;
+            border-radius: 3px;
+            font-size: 0.85em;
+            color: var(--accent-teal);
+            border: 1px solid var(--border-color);
+        }
+
+        .source-chips {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+
+        .source-toggle {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            background: none;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            width: fit-content;
+            transition: color 0.2s;
+        }
+        
+        .source-toggle:hover { color: var(--accent-teal); }
+        .source-toggle svg { width: 14px; height: 14px; transition: transform 0.2s; }
+        .source-toggle.open svg { transform: rotate(180deg); }
+
+        .chips-container {
+            display: none;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .chips-container.open {
+            display: flex;
+        }
+
+        .chip {
+            background: rgba(13, 18, 22, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 0.4rem 0.75rem;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .chip:hover {
+            border-color: var(--accent-teal);
+            color: var(--text-main);
+        }
+
+        .chip svg {
+            width: 12px; height: 12px; fill: currentColor;
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 1rem 2rem 2rem;
+            background: linear-gradient(to top, var(--bg-dark) 60%, transparent);
+            position: relative;
+        }
+
+        .input-container {
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .suggestions {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+            scrollbar-width: none; /* Firefox */
+        }
+        .suggestions::-webkit-scrollbar { display: none; } /* Chrome */
+
+        .suggestion-pill {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 0.4rem 0.8rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .suggestion-pill:hover {
+            background: var(--bg-panel-hover);
+            border-color: var(--accent-teal);
+            color: var(--text-main);
+        }
+
+        .input-box {
+            display: flex;
+            align-items: flex-end;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .input-box:focus-within {
+            border-color: var(--accent-teal);
+            box-shadow: 0 0 15px rgba(0, 210, 140, 0.1);
+        }
+
+        textarea {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-family: var(--font-body);
+            font-size: 0.95rem;
+            resize: none;
+            outline: none;
+            max-height: 150px;
+            min-height: 24px;
+            line-height: 1.5;
+            padding-right: 1rem;
+        }
+
+        textarea::placeholder {
+            color: #475569;
+        }
+
+        .btn-send {
+            background: var(--accent-teal);
+            color: var(--bg-dark);
+            border: none;
+            border-radius: 4px;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+            margin-bottom: 2px;
+        }
+
+        .btn-send:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+        
+        .btn-send:disabled {
+            background: var(--border-color);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-send svg {
+            width: 16px; height: 16px;
+            /* Adjust fill based on state via JS or inherit */
+        }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            display: none;
+            padding: 1rem;
+            background: var(--bg-panel);
+            border-radius: 4px;
+            width: fit-content;
+            margin-bottom: 1rem;
+            align-items: center;
+            gap: 4px;
+        }
+        .typing-indicator.active { display: flex; }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--accent-teal);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .mobile-toggle { display: block; }
+            .nav-links { display: none; }
+            
+            .sidebar {
+                position: absolute;
+                top: 0; left: 0; bottom: 0;
+                z-index: 50;
+                transform: translateX(-100%);
+            }
+            .sidebar.open {
+                transform: translateX(0);
+                box-shadow: 5px 0 25px rgba(0,0,0,0.5);
+            }
+            
+            .chat-messages { padding: 1rem; }
+            .input-area { padding: 1rem; }
+            .message { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Textures -->
+    <div class="dot-grid"></div>
+    <div class="scanlines"></div>
+
+    <!-- Navbar -->
+    <nav>
+        <div class="logo syne">
+            <div class="logo-icon"></div>
+            Fixara AI
+        </div>
+        <div class="nav-links">
+            <a href="#">Home</a>
+            <a href="#">How it Works</a>
+            <a href="#">About</a>
+        </div>
+        <button class="btn-upload mono">Upload Manuals &rarr;</button>
+        <button class="mobile-toggle" id="mobileToggle">☰</button>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-container">
+        
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-title mono">// INDEXED MANUALS</div>
+            
+            <div class="upload-zone" id="uploadZone">
+                <span class="icon">📄</span>
+                <div class="text mono">Drag & Drop PDF or <span>Browse</span></div>
+                
+                <div class="indexing-overlay" id="indexingOverlay">
+                    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                    <div class="indexing-text mono" id="indexingText">INDEXING...</div>
+                </div>
+            </div>
+
+            <div class="doc-list" id="docList">
+                <!-- Hardcoded Docs -->
+                <div class="doc-card">
+                    <div class="doc-icon">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+                    </div>
+                    <div class="doc-info">
+                        <div class="doc-name mono">EN_ACS880_Spinning_FW_manual.pdf</div>
+                        <div class="doc-meta mono"><div class="status-dot"></div>4821 chunks</div>
+                    </div>
+                </div>
+                <div class="doc-card">
+                    <div class="doc-icon">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+                    </div>
+                    <div class="doc-info">
+                        <div class="doc-name mono">nvidia-jetson-agx-orin-brief.pdf</div>
+                        <div class="doc-meta mono"><div class="status-dot"></div>3104 chunks</div>
+                    </div>
+                </div>
+                <div class="doc-card">
+                    <div class="doc-icon">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+                    </div>
+                    <div class="doc-info">
+                        <div class="doc-name mono">Belden_Switch_Manual_v3.pdf</div>
+                        <div class="doc-meta mono"><div class="status-dot"></div>2202 chunks</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Chat Area -->
+        <main class="chat-area">
+            <div class="chat-header">
+                <div class="engine-status mono">
+                    <div class="pulse-dot"></div>
+                    RAG Engine Active
+                </div>
+                <div class="repo-stats mono">10,127 chunks &middot; 3 manuals</div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <!-- Example Exchange 1 -->
+                <div class="message user visible">
+                    <div class="avatar mono">YOU</div>
+                    <div class="msg-content">
+                        <div class="msg-header">
+                            <span class="sender mono">GUEST</span>
+                            <span class="timestamp mono">08:42:15</span>
+                        </div>
+                        <div class="text"><p>How do I reset a fault in the ACS880 drive?</p></div>
+                    </div>
+                </div>
+
+                <div class="message ai visible">
+                    <div class="avatar syne">AI</div>
+                    <div class="msg-content">
+                        <div class="msg-header">
+                            <span class="sender mono">FIXARA AI &middot; 08:42:18</span>
+                        </div>
+                        <div class="text">
+                            <p>To reset a fault in the ACS880 drive, follow these steps based on the firmware manual:</p>
+                            <p>1. Identify the fault using the control panel display. The active fault is shown on the screen.<br>
+                            2. Press the <code>RESET</code> button on the control panel (or a digital input configured for reset if applicable).<br>
+                            3. Alternatively, you can reset it via fieldbus control or PCs equipped with the Drive composer tool.<br>
+                            4. Ensure the cause of the fault has been removed before attempting to start the drive again.</p>
+                            <p>Warning: If parameter <code>31.11 Fault reset selection</code> is set, automatic fault resets might be active.</p>
+                        </div>
+                        <div class="source-chips">
+                            <button class="source-toggle mono" onclick="toggleSources(this)">
+                                <span>1 SOURCE CITED</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                            </button>
+                            <div class="chips-container">
+                                <div class="chip mono">
+                                    <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                                    📄 EN_ACS880_Spinning_FW_manual.pdf — Page 412
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Example Exchange 2 -->
+                <div class="message user visible">
+                    <div class="avatar mono">YOU</div>
+                    <div class="msg-content">
+                        <div class="msg-header">
+                            <span class="sender mono">GUEST</span>
+                            <span class="timestamp mono">08:45:02</span>
+                        </div>
+                        <div class="text"><p>What are the memory bandwidth specs for the Jetson AGX Orin?</p></div>
+                    </div>
+                </div>
+
+                <div class="message ai visible">
+                    <div class="avatar syne">AI</div>
+                    <div class="msg-content">
+                        <div class="msg-header">
+                            <span class="sender mono">FIXARA AI &middot; 08:45:06</span>
+                        </div>
+                        <div class="text">
+                            <p>According to the technical brief, the NVIDIA Jetson AGX Orin supports <strong>256-bit LPDDR5</strong> memory.</p>
+                            <p>The maximum memory bandwidth provided by this architecture is <strong>204.8 GB/s</strong>. This high bandwidth is crucial for supporting the concurrent execution of multiple deep learning models and complex sensor processing pipelines required in autonomous systems.</p>
+                        </div>
+                        <div class="source-chips">
+                            <button class="source-toggle mono" onclick="toggleSources(this)">
+                                <span>1 SOURCE CITED</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                            </button>
+                            <div class="chips-container">
+                                <div class="chip mono">
+                                    <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                                    📄 nvidia-jetson-agx-orin-brief.pdf — Page 14
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Typing Indicator container -->
+                <div class="message ai" id="typingMsg" style="display:none; transition: none;">
+                    <div class="avatar syne">AI</div>
+                    <div class="msg-content">
+                        <div class="typing-indicator active">
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+
+            <!-- Input Area -->
+            <div class="input-area">
+                <div class="input-container">
+                    <div class="suggestions mono">
+                        <div class="suggestion-pill" onclick="fillInput('How to reset fault in ACS880?')">How to reset fault in ACS880?</div>
+                        <div class="suggestion-pill" onclick="fillInput('Jetson AGX Orin memory specs?')">Jetson AGX Orin memory specs?</div>
+                        <div class="suggestion-pill" onclick="fillInput('Belden switch trunk port config?')">Belden switch trunk port config?</div>
+                    </div>
+                
+                    <div class="input-box">
+                        <textarea id="chatInput" rows="1" placeholder="Ask anything about your equipment..." oninput="autoResize(this)" onkeydown="handleEnter(event)"></textarea>
+                        <button class="btn-send" id="sendBtn" onclick="sendMessage()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // Setup initial intersection observer for reveal animations
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if(entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.message').forEach(msg => observer.observe(msg));
+
+        // Mobile Sidebar Toggle
+        const mobileToggle = document.getElementById('mobileToggle');
+        const sidebar = document.getElementById('sidebar');
+        mobileToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('open');
+        });
+
+        // Source Toggle
+        function toggleSources(btn) {
+            btn.classList.toggle('open');
+            const container = btn.nextElementSibling;
+            container.classList.toggle('open');
+        }
+
+        // Auto-resize textarea
+        function autoResize(el) {
+            el.style.height = 'auto';
+            el.style.height = (el.scrollHeight) + 'px';
+            if(el.value.trim() === '') el.style.height = 'auto'; // reset
+        }
+
+        // Fill input from suggestion
+        function fillInput(text) {
+            const input = document.getElementById('chatInput');
+            input.value = text;
+            autoResize(input);
+            input.focus();
+        }
+
+        // Get current time formatted HH:MM:SS
+        function getTime() {
+            const now = new Date();
+            return now.toTimeString().split(' ')[0];
+        }
+
+        // Demo Responses Pool
+        const demoResponses = [
+            {
+                text: "<p>The Belden switch configures trunk ports using the 802.1Q standard. To set a interface as a trunk port, enter interface configuration mode and apply:</p><code>switchport mode trunk</code><p>Ensure that the allowed VLANs are specified to prevent unwanted traffic loops.</p>",
+                source: "Belden_Switch_Manual_v3.pdf — Page 87"
+            },
+            {
+                text: "<p>Error code <strong>F241</strong> in the ACS880 denotes a 'Drive Temperature' fault. This triggers when the estimated drive temperature exceeds the defined fault limit.</p><p>Check ambient conditions, cooling fan operation, and air flow blockages.</p>",
+                source: "EN_ACS880_Spinning_FW_manual.pdf — Page 415"
+            },
+            {
+                text: "<p>For the Jetson AGX Orin, the typical power consumption in <code>MAXN</code> mode is rated at up to 60W. However, configurable power profiles (15W, 30W, 50W) are available via the <code>nvpmodel</code> tool to cap performance and thermal dissipation.</p>",
+                source: "nvidia-jetson-agx-orin-brief.pdf — Page 22"
+            },
+            {
+                text: "<p>The data you are referencing points to the safety torque off (STO) limits. The STO function safely removes torque to the motor. Wiring requires a dual-channel connection. If only one channel breaks, the drive trips on fault <strong>5091 Safe torque off</strong>.</p>",
+                source: "EN_ACS880_Spinning_FW_manual.pdf — Page 280"
+            }
+        ];
+        let responseIndex = 0;
+
+        // Message Handling
+        function handleEnter(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('chatMessages');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function appendMessage(type, contentHTML) {
+            const container = document.getElementById('chatMessages');
+            const typingInd = document.getElementById('typingMsg');
+            
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${type}`;
+            
+            if (type === 'user') {
+                msgDiv.innerHTML = `
+                    <div class="avatar mono">YOU</div>
+                    <div class="msg-content">
+                        <div class="msg-header">
+                            <span class="sender mono">GUEST</span>
+                            <span class="timestamp mono">${getTime()}</span>
+                        </div>
+                        <div class="text"><p>${contentHTML}</p></div>
+                    </div>
+                `;
+            } else {
+                msgDiv.innerHTML = `
+                    <div class="avatar syne">AI</div>
+                    <div class="msg-content">
+                        <div class="msg-header">
+                            <span class="sender mono">FIXARA AI &middot; ${getTime()}</span>
+                        </div>
+                        <div class="text">${contentHTML.text}</div>
+                        <div class="source-chips">
+                            <button class="source-toggle mono" onclick="toggleSources(this)">
+                                <span>1 SOURCE CITED</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                            </button>
+                            <div class="chips-container">
+                                <div class="chip mono">
+                                    <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                                    📄 ${contentHTML.source}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Insert before typing indicator
+            container.insertBefore(msgDiv, typingInd);
+            
+            // Trigger animation
+            setTimeout(() => {
+                msgDiv.classList.add('visible');
+                scrollToBottom();
+            }, 50);
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            // 1. Add User Message
+            appendMessage('user', text.replace(/\n/g, '<br>'));
+            
+            // Clean input
+            input.value = '';
+            autoResize(input);
+            input.focus();
+
+            // 2. Show Typing Indicator
+            const typingInd = document.getElementById('typingMsg');
+            typingInd.style.display = 'flex';
+            setTimeout(() => typingInd.classList.add('visible'), 50);
+            scrollToBottom();
+
+            // 3. Simulate Network Delay & Add AI Message
+            setTimeout(() => {
+                typingInd.classList.remove('visible');
+                setTimeout(() => {
+                    typingInd.style.display = 'none';
+                    
+                    const response = demoResponses[responseIndex % demoResponses.length];
+                    responseIndex++;
+                    appendMessage('ai', response);
+                }, 300); // Wait for fade out
+            }, 1200);
+        }
+
+        // Drag and Drop Zone Logic
+        const dropZone = document.getElementById('uploadZone');
+        
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.add('dragover'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.remove('dragover'), false);
+        });
+
+        dropZone.addEventListener('drop', handleDrop, false);
+        dropZone.addEventListener('click', () => simulateUpload("Browse_Upload.pdf"));
+
+        function handleDrop(e) {
+            let dt = e.dataTransfer;
+            let files = dt.files;
+            if(files.length > 0) {
+                simulateUpload(files[0].name);
+            }
+        }
+
+        function simulateUpload(filename) {
+            const overlay = document.getElementById('indexingOverlay');
+            const fill = document.getElementById('progressFill');
+            const text = document.getElementById('indexingText');
+            
+            overlay.classList.add('active');
+            fill.style.width = '0%';
+            text.innerText = `INDEXING ${filename}...`;
+
+            // Animate progress
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 15;
+                if(progress > 100) progress = 100;
+                fill.style.width = `${progress}%`;
+
+                if(progress === 100) {
+                    clearInterval(interval);
+                    text.innerText = `✓ INDEXED · ${Math.floor(Math.random()*2000)+500} chunks`;
+                    text.style.color = 'var(--accent-teal)';
+                    
+                    setTimeout(() => {
+                        overlay.classList.remove('active');
+                        // Add to list visually
+                        addDocumentToList(filename);
+                    }, 1500);
+                }
+            }, 200);
+        }
+
+        function addDocumentToList(filename) {
+            const list = document.getElementById('docList');
+            const chunks = Math.floor(Math.random()*2000)+500;
+            const docHTML = `
+                <div class="doc-card" style="opacity: 0; transform: translateY(-10px); transition: all 0.3s;">
+                    <div class="doc-icon">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+                    </div>
+                    <div class="doc-info">
+                        <div class="doc-name mono">${filename}</div>
+                        <div class="doc-meta mono"><div class="status-dot"></div>${chunks} chunks</div>
+                    </div>
+                </div>
+            `;
+            list.insertAdjacentHTML('afterbegin', docHTML);
+            setTimeout(() => {
+                list.firstElementChild.style.opacity = '1';
+                list.firstElementChild.style.transform = 'translateY(0)';
+            }, 50);
+            
+            // Update stats
+            const stats = document.querySelector('.repo-stats');
+            const oldChunks = parseInt(stats.innerText.split(' ')[0].replace(/,/g, ''));
+            const oldDocs = parseInt(stats.innerText.split('·')[1].trim().split(' ')[0]);
+            stats.innerHTML = `${(oldChunks + chunks).toLocaleString()} chunks &middot; ${oldDocs + 1} manuals`;
+        }
+
+    </script>
+</body>
+</html>
