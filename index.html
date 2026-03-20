@@ -1,1148 +1,661 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fixara AI - Industrial Equipment Assistant</title>
-    
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
-    
-    <style>
-        /* CSS Variables */
-        :root {
-            --bg-dark: #080c0f;
-            --bg-panel: #0d1216;
-            --bg-panel-hover: #141b22;
-            --accent-teal: #00d28c;
-            --accent-teal-glow: rgba(0, 210, 140, 0.2);
-            --text-main: #e2e8f0;
-            --text-muted: #8b9baa;
-            --border-color: #1e293b;
-            --font-heading: 'Syne', sans-serif;
-            --font-mono: 'JetBrains Mono', monospace;
-            --font-body: 'Inter', sans-serif;
-        }
-
-        /* Reset & Base Styles */
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            font-family: var(--font-body);
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            position: relative;
-        }
-
-        /* Texture Overlays */
-        .scanlines {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: linear-gradient(
-                to bottom,
-                rgba(255,255,255,0),
-                rgba(255,255,255,0) 50%,
-                rgba(0,0,0,0.1) 50%,
-                rgba(0,0,0,0.1)
-            );
-            background-size: 100% 4px;
-            pointer-events: none;
-            z-index: 9999;
-            opacity: 0.3;
-        }
-
-        .dot-grid {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px);
-            background-size: 20px 20px;
-            pointer-events: none;
-            z-index: 0;
-        }
-
-        /* Typography Tools */
-        .syne { font-family: var(--font-heading); }
-        .mono { font-family: var(--font-mono); }
-        .teal { color: var(--accent-teal); }
-
-        /* Navbar */
-        nav {
-            height: 64px;
-            border-bottom: 1px solid var(--border-color);
-            background: rgba(8, 12, 15, 0.8);
-            backdrop-filter: blur(12px);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 2rem;
-            position: relative;
-            z-index: 100;
-        }
-
-        .logo {
-            font-size: 1.5rem;
-            font-weight: 800;
-            letter-spacing: -0.5px;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .logo-icon {
-            width: 24px;
-            height: 24px;
-            background: var(--accent-teal);
-            mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>') no-repeat center;
-            -webkit-mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>') no-repeat center;
-        }
-
-        .nav-links {
-            display: flex;
-            gap: 2rem;
-        }
-
-        .nav-links a {
-            color: var(--text-muted);
-            text-decoration: none;
-            font-size: 0.9rem;
-            font-weight: 500;
-            transition: color 0.2s;
-        }
-
-        .nav-links a:hover {
-            color: var(--text-main);
-        }
-
-        .btn-upload {
-            background: transparent;
-            color: var(--accent-teal);
-            border: 1px solid var(--accent-teal);
-            padding: 0.5rem 1rem;
-            font-size: 0.8rem;
-            font-weight: 700;
-            cursor: pointer;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            transition: all 0.2s ease;
-        }
-
-        .btn-upload:hover {
-            background: var(--accent-teal);
-            color: var(--bg-dark);
-            box-shadow: 0 0 15px var(--accent-teal-glow);
-        }
-
-        /* Mobile Menu Toggle */
-        .mobile-toggle {
-            display: none;
-            background: none;
-            border: none;
-            color: var(--text-main);
-            font-size: 1.5rem;
-            cursor: pointer;
-        }
-
-        /* Layout */
-        .main-container {
-            display: flex;
-            flex: 1;
-            height: calc(100vh - 64px);
-            position: relative;
-            z-index: 10;
-        }
-
-        /* Sidebar */
-        .sidebar {
-            width: 320px;
-            border-right: 1px solid var(--border-color);
-            background: rgba(13, 18, 22, 0.7);
-            backdrop-filter: blur(8px);
-            display: flex;
-            flex-direction: column;
-            padding: 1.5rem;
-            transition: transform 0.3s ease;
-        }
-
-        .sidebar-title {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            letter-spacing: 2px;
-            margin-bottom: 1.5rem;
-        }
-
-        .upload-zone {
-            border: 1px dashed var(--accent-teal);
-            border-radius: 4px;
-            padding: 2rem 1rem;
-            text-align: center;
-            cursor: pointer;
-            background: rgba(0, 210, 140, 0.03);
-            transition: all 0.2s;
-            margin-bottom: 2rem;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .upload-zone:hover, .upload-zone.dragover {
-            background: rgba(0, 210, 140, 0.08);
-            border-color: var(--text-main);
-        }
-
-        .upload-zone .icon {
-            font-size: 1.5rem;
-            color: var(--accent-teal);
-            margin-bottom: 0.5rem;
-            display: block;
-        }
-
-        .upload-zone .text {
-            font-size: 0.8rem;
-            color: var(--text-muted);
-        }
-        
-        .upload-zone .text span {
-            color: var(--accent-teal);
-            text-decoration: underline;
-        }
-
-        .indexing-overlay {
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(8, 12, 15, 0.9);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.3s;
-        }
-
-        .indexing-overlay.active {
-            opacity: 1;
-            pointer-events: all;
-        }
-
-        .progress-bar {
-            width: 80%;
-            height: 4px;
-            background: var(--border-color);
-            border-radius: 2px;
-            margin-bottom: 0.5rem;
-            overflow: hidden;
-        }
-
-        .progress-fill {
-            width: 0%;
-            height: 100%;
-            background: var(--accent-teal);
-            box-shadow: 0 0 10px var(--accent-teal);
-            transition: width 0.1s;
-        }
-
-        .indexing-text {
-            font-size: 0.75rem;
-            color: var(--accent-teal);
-        }
-
-        .doc-list {
-            flex: 1;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-            padding-right: 0.5rem;
-        }
-
-        /* Scrollbar styles */
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
-
-        .doc-card {
-            background: var(--bg-panel);
-            border: 1px solid var(--border-color);
-            border-radius: 4px;
-            padding: 0.75rem;
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            cursor: pointer;
-            transition: border-color 0.2s, background 0.2s;
-        }
-
-        .doc-card:hover {
-            border-color: var(--accent-teal);
-            background: var(--bg-panel-hover);
-        }
-
-        .doc-icon {
-            color: #ef4444;
-            font-size: 1.2rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        
-        .doc-icon svg {
-             width: 20px; height: 20px;
-        }
-
-        .doc-info {
-            flex: 1;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-            gap: 0.25rem;
-        }
-
-        .doc-name {
-            font-size: 0.85rem;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            color: var(--text-main);
-        }
-
-        .doc-meta {
-            font-size: 0.7rem;
-            color: var(--text-muted);
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .status-dot {
-            width: 6px;
-            height: 6px;
-            background: var(--accent-teal);
-            border-radius: 50%;
-            box-shadow: 0 0 5px var(--accent-teal);
-        }
-
-        /* Main Chat Area */
-        .chat-area {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            background: rgba(8, 12, 15, 0.4);
-            position: relative;
-        }
-
-        .chat-header {
-            height: 48px;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 2rem;
-            background: rgba(13, 18, 22, 0.4);
-        }
-
-        .engine-status {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 0.75rem;
-            color: var(--text-main);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .pulse-dot {
-            width: 8px;
-            height: 8px;
-            background: var(--accent-teal);
-            border-radius: 50%;
-            animation: pulse 2s infinite;
-        }
-
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(0, 210, 140, 0.4); }
-            70% { box-shadow: 0 0 0 6px rgba(0, 210, 140, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(0, 210, 140, 0); }
-        }
-
-        .repo-stats {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-        }
-
-        .chat-messages {
-            flex: 1;
-            overflow-y: auto;
-            padding: 2rem;
-            display: flex;
-            flex-direction: column;
-            gap: 2rem;
-            scroll-behavior: smooth;
-        }
-
-        .message {
-            display: flex;
-            gap: 1rem;
-            max-width: 800px;
-            margin: 0 auto;
-            width: 100%;
-            opacity: 0;
-            transform: translateY(20px);
-            transition: opacity 0.4s ease, transform 0.4s ease;
-        }
-
-        .message.visible {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        .avatar {
-            width: 36px;
-            height: 36px;
-            border-radius: 4px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 0.8rem;
-            flex-shrink: 0;
-        }
-
-        .message.ai .avatar {
-            background: rgba(0, 210, 140, 0.1);
-            color: var(--accent-teal);
-            border: 1px solid var(--accent-teal);
-        }
-
-        .message.user .avatar {
-            background: var(--border-color);
-            color: var(--text-main);
-        }
-
-        .msg-content {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
-        }
-
-        .msg-header {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            margin-bottom: 0.25rem;
-        }
-
-        .sender {
-            font-size: 0.75rem;
-            font-weight: 600;
-            color: var(--text-main);
-        }
-
-        .message.ai .sender {
-            color: var(--accent-teal);
-        }
-
-        .timestamp {
-            font-size: 0.7rem;
-            color: var(--text-muted);
-        }
-
-        .text {
-            font-size: 0.95rem;
-            line-height: 1.6;
-            color: #cbd5e1;
-        }
-
-        .text p { margin-bottom: 0.75rem; }
-        .text p:last-child { margin-bottom: 0; }
-        .text code {
-            font-family: var(--font-mono);
-            background: var(--bg-panel);
-            padding: 0.15rem 0.3rem;
-            border-radius: 3px;
-            font-size: 0.85em;
-            color: var(--accent-teal);
-            border: 1px solid var(--border-color);
-        }
-
-        .source-chips {
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
-            margin-top: 0.75rem;
-        }
-
-        .source-toggle {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            background: none;
-            border: none;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            width: fit-content;
-            transition: color 0.2s;
-        }
-        
-        .source-toggle:hover { color: var(--accent-teal); }
-        .source-toggle svg { width: 14px; height: 14px; transition: transform 0.2s; }
-        .source-toggle.open svg { transform: rotate(180deg); }
-
-        .chips-container {
-            display: none;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-        }
-
-        .chips-container.open {
-            display: flex;
-        }
-
-        .chip {
-            background: rgba(13, 18, 22, 0.8);
-            border: 1px solid var(--border-color);
-            border-radius: 4px;
-            padding: 0.4rem 0.75rem;
-            font-size: 0.7rem;
-            color: var(--text-muted);
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            transition: all 0.2s;
-            cursor: pointer;
-        }
-
-        .chip:hover {
-            border-color: var(--accent-teal);
-            color: var(--text-main);
-        }
-
-        .chip svg {
-            width: 12px; height: 12px; fill: currentColor;
-        }
-
-        /* Input Area */
-        .input-area {
-            padding: 1rem 2rem 2rem;
-            background: linear-gradient(to top, var(--bg-dark) 60%, transparent);
-            position: relative;
-        }
-
-        .input-container {
-            max-width: 800px;
-            margin: 0 auto;
-            position: relative;
-        }
-
-        .suggestions {
-            display: flex;
-            gap: 0.5rem;
-            margin-bottom: 1rem;
-            overflow-x: auto;
-            padding-bottom: 0.5rem;
-            scrollbar-width: none; /* Firefox */
-        }
-        .suggestions::-webkit-scrollbar { display: none; } /* Chrome */
-
-        .suggestion-pill {
-            background: var(--bg-panel);
-            border: 1px solid var(--border-color);
-            color: var(--text-muted);
-            padding: 0.4rem 0.8rem;
-            border-radius: 12px;
-            font-size: 0.75rem;
-            white-space: nowrap;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .suggestion-pill:hover {
-            background: var(--bg-panel-hover);
-            border-color: var(--accent-teal);
-            color: var(--text-main);
-        }
-
-        .input-box {
-            display: flex;
-            align-items: flex-end;
-            background: var(--bg-panel);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 0.75rem 1rem;
-            transition: all 0.3s ease;
-        }
-
-        .input-box:focus-within {
-            border-color: var(--accent-teal);
-            box-shadow: 0 0 15px rgba(0, 210, 140, 0.1);
-        }
-
-        textarea {
-            flex: 1;
-            background: transparent;
-            border: none;
-            color: var(--text-main);
-            font-family: var(--font-body);
-            font-size: 0.95rem;
-            resize: none;
-            outline: none;
-            max-height: 150px;
-            min-height: 24px;
-            line-height: 1.5;
-            padding-right: 1rem;
-        }
-
-        textarea::placeholder {
-            color: #475569;
-        }
-
-        .btn-send {
-            background: var(--accent-teal);
-            color: var(--bg-dark);
-            border: none;
-            border-radius: 4px;
-            width: 32px;
-            height: 32px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.2s;
-            flex-shrink: 0;
-            margin-bottom: 2px;
-        }
-
-        .btn-send:hover {
-            opacity: 0.9;
-            transform: translateY(-1px);
-        }
-        
-        .btn-send:disabled {
-            background: var(--border-color);
-            color: var(--text-muted);
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        .btn-send svg {
-            width: 16px; height: 16px;
-            /* Adjust fill based on state via JS or inherit */
-        }
-
-        /* Typing Indicator */
-        .typing-indicator {
-            display: none;
-            padding: 1rem;
-            background: var(--bg-panel);
-            border-radius: 4px;
-            width: fit-content;
-            margin-bottom: 1rem;
-            align-items: center;
-            gap: 4px;
-        }
-        .typing-indicator.active { display: flex; }
-
-        .typing-dot {
-            width: 6px;
-            height: 6px;
-            background: var(--accent-teal);
-            border-radius: 50%;
-            animation: bounce 1.4s infinite ease-in-out both;
-        }
-
-        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
-        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
-
-        @keyframes bounce {
-            0%, 80%, 100% { transform: scale(0); }
-            40% { transform: scale(1); }
-        }
-
-        /* Mobile Responsive */
-        @media (max-width: 768px) {
-            .mobile-toggle { display: block; }
-            .nav-links { display: none; }
-            
-            .sidebar {
-                position: absolute;
-                top: 0; left: 0; bottom: 0;
-                z-index: 50;
-                transform: translateX(-100%);
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fixara AI - Industrial Intelligence Platform</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tailwind Config -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              bg: '#07090f',
+              surface: '#0d1117',
+              elevated: '#111927',
+              accent: '#00c2a8',
+              accentHover: '#00ebd5',
+              secondary: '#f0a500',
+              text: '#e8edf0',
+              muted: '#6b7a8d',
+              border: 'rgba(255,255,255,0.06)'
             }
-            .sidebar.open {
-                transform: translateX(0);
-                box-shadow: 5px 0 25px rgba(0,0,0,0.5);
-            }
-            
-            .chat-messages { padding: 1rem; }
-            .input-area { padding: 1rem; }
-            .message { max-width: 100%; }
+          },
+          fontFamily: {
+            serif: ['Instrument Serif', 'serif'],
+            sans: ['DM Sans', 'sans-serif']
+          }
         }
-    </style>
+      }
+    }
+  </script>
+
+  <!-- Custom CSS for Scrollbars & Glow -->
+  <style>
+    body {
+      background-color: #07090f;
+      color: #e8edf0;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+    }
+    
+    /* Slim sleek scrollbar */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(0,194,168,0.3) transparent;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0,194,168,0.3);
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0,194,168,0.5);
+    }
+
+    /* Radial glow background */
+    .ambient-glow {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 800px;
+      height: 800px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,194,168,0.08) 0%, rgba(7,9,15,0) 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Utilities */
+    .glass {
+      background: rgba(13, 17, 23, 0.65);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-color: rgba(255,255,255,0.06);
+    }
+    
+    .glass-sidebar {
+      background: rgba(13, 17, 23, 0.75);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-right: 1px solid rgba(255,255,255,0.06);
+    }
+  </style>
+
+  <!-- Babel Standalone for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Import Map for ES Modules -->
+  <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.3.1",
+        "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+        "framer-motion": "https://esm.sh/framer-motion@11.0.8?deps=react@18.3.1,react-dom@18.3.1",
+        "lucide-react": "https://esm.sh/lucide-react@0.383.0?deps=react@18.3.1"
+      }
+    }
+  </script>
 </head>
 <body>
+  <div class="ambient-glow"></div>
+  <div id="root" class="relative z-10 w-full h-screen flex flex-col font-sans"></div>
 
-    <!-- Textures -->
-    <div class="dot-grid"></div>
-    <div class="scanlines"></div>
+  <!-- Error Logger for Debugging -->
+  <script>
+    window.addEventListener('error', function(e) {
+      const err = document.createElement('div');
+      err.style = 'position:fixed; top:10px; left:10px; z-index:9999; background:red; color:white; padding:10px; font-family:monospace;';
+      err.innerText = e.message + ' at ' + e.filename + ':' + e.lineno;
+      document.body.appendChild(err);
+    });
+  </script>
 
-    <!-- Navbar -->
-    <nav>
-        <div class="logo syne">
-            <div class="logo-icon"></div>
-            Fixara AI
+  <!-- Main Application Logic -->
+  <script type="text/babel" data-type="module">
+    import React, { useState, useEffect, useRef } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import { motion, AnimatePresence } from 'framer-motion';
+    import { Send, Upload, ChevronDown, FileText, Plus, Menu, X, Sparkles, AlertCircle, HardDrive, Zap } from 'lucide-react';
+
+    // ==========================================
+    // DATA & CONSTANTS
+    // ==========================================
+
+    const INDEXED_MANUALS = [
+      { id: 1, name: 'EN_ACS880_Spinning_FW_manual.pdf', chunks: '4,821', brand: 'ABB' },
+      { id: 2, name: 'nvidia-jetson-agx-orin-brief.pdf', chunks: '3,104', brand: 'NVIDIA' },
+      { id: 3, name: 'Belden_Switch_Manual_v3.pdf', chunks: '2,202', brand: 'Belden' }
+    ];
+
+    const SUGGESTIONS = [
+      "Reset ACS880 fault?",
+      "Jetson AGX Orin memory?",
+      "Belden trunk port config?",
+      "ACS880 rated current?"
+    ];
+
+    const DEMO_RESPONSES = [
+      {
+        text: "Error code F241 on the ACS880 relates to a fault. To reset a fault in the ACS880 drive, use any of the four accepted methods:\n\n1. By pressing the RESET button on the control panel.\n2. From the Drive Composer PC tool.\n3. Via a digital input assigned to fault reset.\n4. Using the fieldbus control interface.",
+        sources: [
+          { file: "EN_ACS880_Spinning_FW_manual.pdf", page: 142, content: "Faults can be reset from the control panel by pressing the RESET key, from the PC tool (Drive composer), or via fieldbus." },
+          { file: "EN_ACS880_Spinning_FW_manual.pdf", page: 143, content: "Digital inputs DI1...DI6 can be programmed to act as a fault reset source via parameter 31.11." }
+        ]
+      },
+      {
+        text: "The NVIDIA Jetson AGX Orin architecture supports massive high-speed memory bandwidth to power concurrent deep learning workloads.\n\nIt features 32GB or 64GB LPDDR5 configurations depending on the exact module SKU. The peak memory bandwidth available is 204.8 GB/s.",
+        sources: [
+          { file: "nvidia-jetson-agx-orin-brief.pdf", page: 10, content: "Memory subsystems: 32GB or 64GB 256-bit LPDDR5 operating at maximum clock speeds." },
+          { file: "nvidia-jetson-agx-orin-brief.pdf", page: 11, content: "The Orin SoC provides up to 204.8 GB/s of total memory bandwidth, enabling complex multi-sensor AI pipelines." }
+        ]
+      },
+      {
+        text: "To configure a trunk port on your Belden Switch, you must establish an 802.1Q tagged mode link. This allows multiple VLANs to traverse a single connection.\n\nSteps:\n1. Enter interface config mode for the target port.\n2. Run `switchport mode trunk`.\n3. Add allowed VLANs with `switchport trunk allowed vlan [ids]`.",
+        sources: [
+          { file: "Belden_Switch_Manual_v3.pdf", page: 87, content: "Global configuration -> Interface configuration. Select the port intended for connecting to another switch or router." },
+          { file: "Belden_Switch_Manual_v3.pdf", page: 88, content: "Use the command 'switchport mode trunk' to enable IEEE 802.1Q tagging on the port." }
+        ]
+      },
+      {
+        text: "According to the ABB ratings table, an ACS880 drive with the type code 025A-3 under normal use offers the following standard specifications:\n\n• Continuous rms output current: 25 A\n• Input voltage rating: 3-phase 380-480 V\n• Nominal motor power output: 11 kW (or roughly 15 HP)",
+        sources: [
+          { file: "EN_ACS880_Spinning_FW_manual.pdf", page: 28, content: "Type code 025A-3: IN = 25A continuous rating at 40°C without derating." },
+          { file: "EN_ACS880_Spinning_FW_manual.pdf", page: 31, content: "Matched motor power for 025A-3 frame size is 11 kW when operating on a standard 3-phase 400V supply." }
+        ]
+      }
+    ];
+
+    // ==========================================
+    // COMPONENTS
+    // ==========================================
+
+    const Navbar = ({ onMenuClick }) => {
+      return (
+        <motion.nav 
+          initial={{ y: -60, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 300, damping: 28, delay: 0 }}
+          className="h-16 w-full glass border-b sticky top-0 flex items-center justify-between px-4 md:px-6 z-50 shadow-sm"
+        >
+          <div className="flex items-center gap-3">
+            <button className="md:hidden text-brand-text p-2 -ml-2 rounded-lg hover:bg-white/5" onClick={onMenuClick}>
+              <Menu size={20} />
+            </button>
+            <div className="flex items-center gap-2">
+              <Sparkles className="text-brand-accent w-5 h-5" />
+              <div className="text-xl tracking-tight text-brand-text flex items-baseline">
+                <span className="font-serif italic font-medium tracking-wide">Fixara</span>
+                <span className="text-brand-accent font-bold font-sans text-sm ml-1 tracking-wider uppercase">AI</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="hidden md:block text-brand-muted text-xs font-medium tracking-wide">
+            Industrial Intelligence Platform
+          </div>
+
+          <div className="flex items-center gap-4">
+            <div className="hidden md:flex items-center gap-2 text-sm text-brand-text font-medium">
+              <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-brand-accent to-brand-elevated flex items-center justify-center text-[10px] font-bold shadow-inner">
+                FL
+              </div>
+              <span>FixaraLabs</span>
+            </div>
+            <motion.button 
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-accent/30 text-brand-accent text-xs font-semibold hover:bg-brand-accent/10 transition-colors"
+            >
+              <Plus size={14} /> New Chat
+            </motion.button>
+          </div>
+        </motion.nav>
+      );
+    };
+
+    const Sidebar = ({ isOpen, setOpen }) => {
+      const [uploadState, setUploadState] = useState('idle'); // idle | uploading | done
+
+      const handleDrop = (e) => {
+        e.preventDefault();
+        startUpload();
+      };
+      
+      const startUpload = () => {
+        setUploadState('uploading');
+        setTimeout(() => setUploadState('done'), 2000);
+      };
+
+      const baseClasses = "fixed md:relative top-16 md:top-0 h-[calc(100vh-64px)] w-[280px] glass-sidebar flex flex-col z-40 md:z-auto transition-transform duration-300 transform md:translate-x-0";
+      const mobileClasses = isOpen ? "translate-x-0" : "-translate-x-full";
+
+      return (
+        <>
+          {/* Mobile Overlay */}
+          <AnimatePresence>
+            {isOpen && (
+              <motion.div 
+                initial={{ opacity: 0 }} animate={{ opacity: 0.5 }} exit={{ opacity: 0 }}
+                className="fixed inset-0 bg-black z-30 md:hidden"
+                onClick={() => setOpen(false)}
+              />
+            )}
+          </AnimatePresence>
+
+          <motion.div 
+            initial={{ x: -280, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 28, delay: 0.1 }}
+            className={`${baseClasses} ${mobileClasses}`}
+          >
+            <div className="p-5 flex-1 flex flex-col overflow-hidden">
+              <div className="text-brand-text font-semibold text-sm mb-4 flex items-center justify-between">
+                <span>Manuals</span>
+                <span className="text-[10px] bg-brand-elevated text-brand-muted px-2 py-0.5 rounded-full border border-brand-border">{INDEXED_MANUALS.length} indexed</span>
+              </div>
+
+              {/* Upload Zone */}
+              <div 
+                className="relative border-1.5 border-dashed border-brand-accent/50 rounded-xl overflow-hidden mb-6 h-28 bg-brand-accent/5 group transition-colors"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={handleDrop}
+                onClick={() => uploadState === 'idle' && startUpload()}
+              >
+                <AnimatePresence mode="wait">
+                  {uploadState === 'idle' && (
+                    <motion.div 
+                      key="idle"
+                      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                      className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer pointer-events-auto group-hover:bg-brand-accent/10 transition-colors"
+                    >
+                      <Upload className="text-brand-accent mb-2" size={20} />
+                      <div className="text-brand-text text-xs font-medium">Drop a manual to index</div>
+                      <div className="text-brand-muted text-[10px] mt-1">PDF &middot; up to 500MB</div>
+                    </motion.div>
+                  )}
+                  {uploadState === 'uploading' && (
+                    <motion.div 
+                      key="uploading"
+                      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                      className="absolute inset-0 flex flex-col items-center justify-center px-6"
+                    >
+                      <div className="w-full h-1.5 bg-brand-elevated rounded-full overflow-hidden border border-brand-border">
+                        <motion.div 
+                          initial={{ width: '0%' }} animate={{ width: '100%' }} transition={{ duration: 2, ease: "easeInOut" }}
+                          className="h-full bg-brand-accent"
+                        />
+                      </div>
+                      <div className="text-brand-accent text-[10px] mt-3 font-medium uppercase tracking-widest animate-pulse">Processing...</div>
+                    </motion.div>
+                  )}
+                  {uploadState === 'done' && (
+                    <motion.div 
+                      key="done"
+                      initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+                      transition={{ type: 'spring' }}
+                      className="absolute inset-0 flex flex-col items-center justify-center bg-brand-bg/40 backdrop-blur-sm"
+                    >
+                      <div className="w-8 h-8 rounded-full bg-brand-accent/20 flex items-center justify-center mb-2">
+                        <svg className="w-4 h-4 text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
+                      </div>
+                      <div className="text-brand-accent text-xs font-semibold">Indexed Successfully</div>
+                      <div className="text-brand-muted text-[10px]">1,024 chunks appended</div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* Doc List */}
+              <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-2">
+                {INDEXED_MANUALS.map(doc => (
+                  <motion.div 
+                    key={doc.id}
+                    whileHover={{ x: 4, backgroundColor: 'rgba(0,194,168,0.06)' }}
+                    className="p-3 rounded-lg border border-brand-border bg-brand-surface cursor-pointer select-none transition-colors group flex items-start gap-3"
+                  >
+                    <div className="bg-brand-accent/20 text-brand-accent px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider mt-0.5">
+                      PDF
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-brand-text text-[13px] font-medium truncate group-hover:text-brand-accent transition-colors">
+                        {doc.name}
+                      </div>
+                      <div className="text-brand-muted text-[11px] mt-1 flex items-center gap-1.5">
+                        <span className="relative flex h-1.5 w-1.5">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-40"></span>
+                          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
+                        </span>
+                        {doc.chunks} chunks &middot; {doc.brand}
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-brand-border bg-brand-surface/50 text-center">
+              <span className="text-brand-muted text-xs font-medium">10,127 total chunks indexed</span>
+            </div>
+          </motion.div>
+        </>
+      );
+    };
+
+    const SourceCard = ({ source }) => {
+      const [expanded, setExpanded] = useState(false);
+
+      return (
+        <motion.div 
+          className="mt-2 text-sm border border-brand-border rounded-lg overflow-hidden bg-brand-surface"
+          initial={false}
+        >
+          <motion.button 
+            className="w-full flex items-center justify-between p-2.5 bg-brand-elevated hover:bg-white/5 transition-colors"
+            onClick={() => setExpanded(!expanded)}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <FileText size={14} className="text-brand-muted flex-shrink-0" />
+              <span className="text-brand-text text-xs truncate max-w-[200px] sm:max-w-xs block">{source.file}</span>
+              <span className="bg-brand-surface border border-brand-border text-brand-muted text-[10px] px-1.5 py-0.5 rounded font-medium flex-shrink-0">Page {source.page}</span>
+            </div>
+            <motion.div animate={{ rotate: expanded ? 180 : 0 }}>
+              <ChevronDown size={14} className="text-brand-muted" />
+            </motion.div>
+          </motion.button>
+
+          <AnimatePresence initial={false}>
+            {expanded && (
+              <motion.div
+                initial="collapsed"
+                animate="open"
+                exit="collapsed"
+                variants={{
+                  open: { opacity: 1, height: 'auto', transition: { duration: 0.2, ease: "easeOut" } },
+                  collapsed: { opacity: 0, height: 0, transition: { duration: 0.2, ease: "easeIn" } }
+                }}
+              >
+                <div className="p-3 text-xs text-brand-muted border-t border-brand-border">
+                  <span className="text-brand-accent/70 mr-2 text-[10px] font-mono">EXCERPT:</span>
+                  <span className="italic leading-relaxed">{source.content}</span>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      );
+    };
+
+    const Message = ({ msg }) => {
+      const isAI = msg.role === 'ai';
+
+      return (
+        <motion.div 
+          variants={{
+            hidden: { opacity: 0, y: 20, scale: 0.97 },
+            visible: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 300, damping: 28 } }
+          }}
+          className={`flex gap-4 max-w-4xl mx-auto w-full mb-8 ${isAI ? 'justify-start' : 'justify-end'}`}
+        >
+          {isAI && (
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#00c2a8] to-[#0096a8] flex-shrink-0 flex items-center justify-center text-brand-bg font-serif font-bold text-sm shadow-[0_0_10px_rgba(0,194,168,0.3)]">
+              F
+            </div>
+          )}
+
+          <div className={`flex flex-col ${isAI ? 'items-start max-w-[85%]' : 'items-end max-w-[75%]'}`}>
+            <div className="flex items-center gap-2 mb-1.5 px-1">
+              {isAI ? (
+                <>
+                  <span className="text-brand-text font-semibold text-[13px]">Fixara AI</span>
+                  <span className="text-brand-muted text-[10px] leading-none mb-[1px]">{msg.time}</span>
+                </>
+              ) : (
+                <>
+                  <span className="text-brand-muted text-[10px] leading-none mb-[1px]">{msg.time}</span>
+                  <span className="text-brand-text font-semibold text-[13px]">You</span>
+                </>
+              )}
+            </div>
+
+            <div className={`
+              text-[15px] leading-[1.7] 
+              ${isAI 
+                ? 'text-brand-text whitespace-pre-line' 
+                : 'bg-brand-elevated text-white px-4 py-3 rounded-2xl rounded-tr-sm border border-brand-border/40 shadow-sm'}
+            `}>
+              {msg.text}
+            </div>
+
+            {isAI && msg.sources && msg.sources.length > 0 && (
+              <div className="w-full mt-3 flex flex-col gap-1">
+                {msg.sources.map((s, i) => <SourceCard key={i} source={s} />)}
+              </div>
+            )}
+          </div>
+
+          {!isAI && (
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-brand-secondary to-[#c27600] flex-shrink-0 border-2 border-brand-bg shadow-sm" />
+          )}
+        </motion.div>
+      );
+    };
+
+    const TypingIndicator = () => (
+      <motion.div 
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        className="flex gap-4 max-w-4xl mx-auto w-full mb-8"
+      >
+        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#00c2a8] to-[#0096a8] flex-shrink-0 flex items-center justify-center text-brand-bg font-serif font-bold text-sm opacity-50">
+          F
         </div>
-        <div class="nav-links">
-            <a href="#">Home</a>
-            <a href="#">How it Works</a>
-            <a href="#">About</a>
+        <div className="flex flex-col items-start mt-2">
+           <div className="flex items-center gap-1.5 px-3 py-2 bg-brand-elevated/50 rounded-xl rounded-tl-sm border border-brand-border/30">
+             {[0, 1, 2].map((i) => (
+               <motion.div
+                 key={i}
+                 animate={{ y: [0, -4, 0] }}
+                 transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.15 }}
+                 className="w-1.5 h-1.5 bg-brand-accent/70 rounded-full"
+               />
+             ))}
+           </div>
         </div>
-        <button class="btn-upload mono">Upload Manuals &rarr;</button>
-        <button class="mobile-toggle" id="mobileToggle">☰</button>
-    </nav>
+      </motion.div>
+    );
 
-    <!-- Main Content -->
-    <div class="main-container">
-        
-        <!-- Sidebar -->
-        <aside class="sidebar" id="sidebar">
-            <div class="sidebar-title mono">// INDEXED MANUALS</div>
-            
-            <div class="upload-zone" id="uploadZone">
-                <span class="icon">📄</span>
-                <div class="text mono">Drag & Drop PDF or <span>Browse</span></div>
-                
-                <div class="indexing-overlay" id="indexingOverlay">
-                    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-                    <div class="indexing-text mono" id="indexingText">INDEXING...</div>
-                </div>
+    const InputBar = ({ onSend, isTyping }) => {
+      const [input, setInput] = useState('');
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if(input.trim() && !isTyping) {
+          onSend(input);
+          setInput('');
+        }
+      };
+
+      return (
+        <motion.div 
+          initial={{ y: 50, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.3 }}
+          className="absolute bottom-0 left-0 w-full glass pt-4 pb-6 px-4 md:px-8 border-t"
+        >
+          <div className="max-w-4xl mx-auto">
+            {/* Suggested Questions */}
+            <div className="flex gap-2 overflow-x-auto pb-3 mb-1 no-scrollbar mask-gradient mask-linear">
+              {SUGGESTIONS.map((s, i) => (
+                <motion.button
+                  key={i}
+                  whileHover={{ scale: 1.03, backgroundColor: 'rgba(0,194,168,0.12)' }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => { if(!isTyping) { onSend(s); setInput(''); } }}
+                  className="whitespace-nowrap px-3 py-1.5 bg-brand-elevated border border-brand-border rounded-full text-brand-muted hover:text-brand-text text-xs transition-colors shrink-0 font-medium"
+                >
+                  {s}
+                </motion.button>
+              ))}
             </div>
 
-            <div class="doc-list" id="docList">
-                <!-- Hardcoded Docs -->
-                <div class="doc-card">
-                    <div class="doc-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
-                    </div>
-                    <div class="doc-info">
-                        <div class="doc-name mono">EN_ACS880_Spinning_FW_manual.pdf</div>
-                        <div class="doc-meta mono"><div class="status-dot"></div>4821 chunks</div>
-                    </div>
-                </div>
-                <div class="doc-card">
-                    <div class="doc-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
-                    </div>
-                    <div class="doc-info">
-                        <div class="doc-name mono">nvidia-jetson-agx-orin-brief.pdf</div>
-                        <div class="doc-meta mono"><div class="status-dot"></div>3104 chunks</div>
-                    </div>
-                </div>
-                <div class="doc-card">
-                    <div class="doc-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
-                    </div>
-                    <div class="doc-info">
-                        <div class="doc-name mono">Belden_Switch_Manual_v3.pdf</div>
-                        <div class="doc-meta mono"><div class="status-dot"></div>2202 chunks</div>
-                    </div>
-                </div>
+            {/* Input Box */}
+            <form onSubmit={handleSubmit} className="relative flex items-center">
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Ask anything about your equipment..."
+                disabled={isTyping}
+                className="w-full bg-[#0a0d13] border border-brand-border rounded-xl py-3.5 pl-4 pr-14 text-[15px] text-brand-text placeholder:text-brand-muted/70 outline-none focus:border-brand-accent/50 focus:shadow-[0_0_0_2px_rgba(0,194,168,0.2)] transition-all disabled:opacity-50"
+              />
+              <motion.button
+                type="submit"
+                disabled={!input.trim() || isTyping}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="absolute right-2 p-2 bg-brand-accent rounded-lg text-brand-bg disabled:opacity-30 disabled:hover:scale-100 disabled:cursor-not-allowed transition-opacity"
+              >
+                <Send size={16} className="ml-0.5" />
+              </motion.button>
+            </form>
+          </div>
+        </motion.div>
+      );
+    };
+
+    const ChatArea = () => {
+      const [messages, setMessages] = useState([]);
+      const [isTyping, setIsTyping] = useState(false);
+      const [responseCycle, setResponseCycle] = useState(0);
+      const scrollRef = useRef(null);
+
+      const getTime = () => {
+        const now = new Date();
+        return now.toTimeString().split(' ')[0];
+      };
+
+      // Load initial fake exchanges
+      useEffect(() => {
+        const preload = async () => {
+          const m1 = { id: 1, role: 'user', time: '09:00:10', text: 'How do I reset a fault in the ACS880 drive?' };
+          const m2 = { id: 2, role: 'ai', time: '09:00:14', text: DEMO_RESPONSES[0].text, sources: DEMO_RESPONSES[0].sources };
+          const m3 = { id: 3, role: 'user', time: '09:05:22', text: 'What memory does Jetson AGX Orin support?' };
+          const m4 = { id: 4, role: 'ai', time: '09:05:26', text: DEMO_RESPONSES[1].text, sources: DEMO_RESPONSES[1].sources };
+          
+          setMessages([m1]);
+          setTimeout(() => setMessages([m1, m2]), 300);
+          setTimeout(() => setMessages([m1, m2, m3]), 600);
+          setTimeout(() => setMessages([m1, m2, m3, m4]), 900);
+          // Set response cycle to start from index 2 since 0,1 are used in preload
+          setResponseCycle(2);
+        };
+        preload();
+      }, []);
+
+      useEffect(() => {
+        if(scrollRef.current) {
+          scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+        }
+      }, [messages, isTyping]);
+
+      const handleSend = (text) => {
+        const newUserMsg = { id: Date.now(), role: 'user', time: getTime(), text };
+        setMessages(prev => [...prev, newUserMsg]);
+        setIsTyping(true);
+
+        setTimeout(() => {
+          const aiResponseData = DEMO_RESPONSES[responseCycle % DEMO_RESPONSES.length];
+          const newAiMsg = { id: Date.now()+1, role: 'ai', time: getTime(), ...aiResponseData };
+          
+          setIsTyping(false);
+          setMessages(prev => [...prev, newAiMsg]);
+          setResponseCycle(c => c + 1);
+        }, 1200);
+      };
+
+      return (
+        <motion.div 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.2 }}
+          className="flex-1 flex flex-col relative h-full overflow-hidden"
+        >
+          {/* Status Bar */}
+          <div className="h-10 bg-brand-surface/30 border-b border-brand-border flex items-center justify-between px-6 z-10 shrink-0">
+            <div className="flex items-center gap-2">
+              <span className="relative flex h-2 w-2">
+                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-accent opacity-75"></span>
+                 <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-accent"></span>
+              </span>
+              <span className="text-[11px] font-semibold tracking-widest uppercase text-brand-text/90">RAG Engine &middot; Active</span>
             </div>
-        </aside>
-
-        <!-- Chat Area -->
-        <main class="chat-area">
-            <div class="chat-header">
-                <div class="engine-status mono">
-                    <div class="pulse-dot"></div>
-                    RAG Engine Active
-                </div>
-                <div class="repo-stats mono">10,127 chunks &middot; 3 manuals</div>
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 rounded-full bg-brand-accent/10 border border-brand-accent/20 text-brand-accent text-[10px] font-medium">3 manuals</span>
+              <span className="px-2 py-0.5 rounded-full bg-brand-accent/10 border border-brand-accent/20 text-brand-accent text-[10px] font-medium">10,127 chunks</span>
             </div>
+          </div>
 
-            <div class="chat-messages" id="chatMessages">
-                <!-- Example Exchange 1 -->
-                <div class="message user visible">
-                    <div class="avatar mono">YOU</div>
-                    <div class="msg-content">
-                        <div class="msg-header">
-                            <span class="sender mono">GUEST</span>
-                            <span class="timestamp mono">08:42:15</span>
-                        </div>
-                        <div class="text"><p>How do I reset a fault in the ACS880 drive?</p></div>
-                    </div>
-                </div>
-
-                <div class="message ai visible">
-                    <div class="avatar syne">AI</div>
-                    <div class="msg-content">
-                        <div class="msg-header">
-                            <span class="sender mono">FIXARA AI &middot; 08:42:18</span>
-                        </div>
-                        <div class="text">
-                            <p>To reset a fault in the ACS880 drive, follow these steps based on the firmware manual:</p>
-                            <p>1. Identify the fault using the control panel display. The active fault is shown on the screen.<br>
-                            2. Press the <code>RESET</code> button on the control panel (or a digital input configured for reset if applicable).<br>
-                            3. Alternatively, you can reset it via fieldbus control or PCs equipped with the Drive composer tool.<br>
-                            4. Ensure the cause of the fault has been removed before attempting to start the drive again.</p>
-                            <p>Warning: If parameter <code>31.11 Fault reset selection</code> is set, automatic fault resets might be active.</p>
-                        </div>
-                        <div class="source-chips">
-                            <button class="source-toggle mono" onclick="toggleSources(this)">
-                                <span>1 SOURCE CITED</span>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-                            </button>
-                            <div class="chips-container">
-                                <div class="chip mono">
-                                    <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
-                                    📄 EN_ACS880_Spinning_FW_manual.pdf — Page 412
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Example Exchange 2 -->
-                <div class="message user visible">
-                    <div class="avatar mono">YOU</div>
-                    <div class="msg-content">
-                        <div class="msg-header">
-                            <span class="sender mono">GUEST</span>
-                            <span class="timestamp mono">08:45:02</span>
-                        </div>
-                        <div class="text"><p>What are the memory bandwidth specs for the Jetson AGX Orin?</p></div>
-                    </div>
-                </div>
-
-                <div class="message ai visible">
-                    <div class="avatar syne">AI</div>
-                    <div class="msg-content">
-                        <div class="msg-header">
-                            <span class="sender mono">FIXARA AI &middot; 08:45:06</span>
-                        </div>
-                        <div class="text">
-                            <p>According to the technical brief, the NVIDIA Jetson AGX Orin supports <strong>256-bit LPDDR5</strong> memory.</p>
-                            <p>The maximum memory bandwidth provided by this architecture is <strong>204.8 GB/s</strong>. This high bandwidth is crucial for supporting the concurrent execution of multiple deep learning models and complex sensor processing pipelines required in autonomous systems.</p>
-                        </div>
-                        <div class="source-chips">
-                            <button class="source-toggle mono" onclick="toggleSources(this)">
-                                <span>1 SOURCE CITED</span>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-                            </button>
-                            <div class="chips-container">
-                                <div class="chip mono">
-                                    <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
-                                    📄 nvidia-jetson-agx-orin-brief.pdf — Page 14
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Typing Indicator container -->
-                <div class="message ai" id="typingMsg" style="display:none; transition: none;">
-                    <div class="avatar syne">AI</div>
-                    <div class="msg-content">
-                        <div class="typing-indicator active">
-                            <div class="typing-dot"></div>
-                            <div class="typing-dot"></div>
-                            <div class="typing-dot"></div>
-                        </div>
-                    </div>
-                </div>
-                
-            </div>
-
-            <!-- Input Area -->
-            <div class="input-area">
-                <div class="input-container">
-                    <div class="suggestions mono">
-                        <div class="suggestion-pill" onclick="fillInput('How to reset fault in ACS880?')">How to reset fault in ACS880?</div>
-                        <div class="suggestion-pill" onclick="fillInput('Jetson AGX Orin memory specs?')">Jetson AGX Orin memory specs?</div>
-                        <div class="suggestion-pill" onclick="fillInput('Belden switch trunk port config?')">Belden switch trunk port config?</div>
-                    </div>
-                
-                    <div class="input-box">
-                        <textarea id="chatInput" rows="1" placeholder="Ask anything about your equipment..." oninput="autoResize(this)" onkeydown="handleEnter(event)"></textarea>
-                        <button class="btn-send" id="sendBtn" onclick="sendMessage()">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </main>
-    </div>
-
-    <!-- Scripts -->
-    <script>
-        // Setup initial intersection observer for reveal animations
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if(entry.isIntersecting) {
-                    entry.target.classList.add('visible');
-                }
-            });
-        }, { threshold: 0.1 });
-
-        document.querySelectorAll('.message').forEach(msg => observer.observe(msg));
-
-        // Mobile Sidebar Toggle
-        const mobileToggle = document.getElementById('mobileToggle');
-        const sidebar = document.getElementById('sidebar');
-        mobileToggle.addEventListener('click', () => {
-            sidebar.classList.toggle('open');
-        });
-
-        // Source Toggle
-        function toggleSources(btn) {
-            btn.classList.toggle('open');
-            const container = btn.nextElementSibling;
-            container.classList.toggle('open');
-        }
-
-        // Auto-resize textarea
-        function autoResize(el) {
-            el.style.height = 'auto';
-            el.style.height = (el.scrollHeight) + 'px';
-            if(el.value.trim() === '') el.style.height = 'auto'; // reset
-        }
-
-        // Fill input from suggestion
-        function fillInput(text) {
-            const input = document.getElementById('chatInput');
-            input.value = text;
-            autoResize(input);
-            input.focus();
-        }
-
-        // Get current time formatted HH:MM:SS
-        function getTime() {
-            const now = new Date();
-            return now.toTimeString().split(' ')[0];
-        }
-
-        // Demo Responses Pool
-        const demoResponses = [
-            {
-                text: "<p>The Belden switch configures trunk ports using the 802.1Q standard. To set a interface as a trunk port, enter interface configuration mode and apply:</p><code>switchport mode trunk</code><p>Ensure that the allowed VLANs are specified to prevent unwanted traffic loops.</p>",
-                source: "Belden_Switch_Manual_v3.pdf — Page 87"
-            },
-            {
-                text: "<p>Error code <strong>F241</strong> in the ACS880 denotes a 'Drive Temperature' fault. This triggers when the estimated drive temperature exceeds the defined fault limit.</p><p>Check ambient conditions, cooling fan operation, and air flow blockages.</p>",
-                source: "EN_ACS880_Spinning_FW_manual.pdf — Page 415"
-            },
-            {
-                text: "<p>For the Jetson AGX Orin, the typical power consumption in <code>MAXN</code> mode is rated at up to 60W. However, configurable power profiles (15W, 30W, 50W) are available via the <code>nvpmodel</code> tool to cap performance and thermal dissipation.</p>",
-                source: "nvidia-jetson-agx-orin-brief.pdf — Page 22"
-            },
-            {
-                text: "<p>The data you are referencing points to the safety torque off (STO) limits. The STO function safely removes torque to the motor. Wiring requires a dual-channel connection. If only one channel breaks, the drive trips on fault <strong>5091 Safe torque off</strong>.</p>",
-                source: "EN_ACS880_Spinning_FW_manual.pdf — Page 280"
-            }
-        ];
-        let responseIndex = 0;
-
-        // Message Handling
-        function handleEnter(e) {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                sendMessage();
-            }
-        }
-
-        function scrollToBottom() {
-            const container = document.getElementById('chatMessages');
-            container.scrollTop = container.scrollHeight;
-        }
-
-        function appendMessage(type, contentHTML) {
-            const container = document.getElementById('chatMessages');
-            const typingInd = document.getElementById('typingMsg');
+          {/* Messages */}
+          <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 md:px-8 pt-8 pb-40">
+            <motion.div
+              initial="hidden"
+              animate="visible"
+              variants={{ visible: { transition: { staggerChildren: 0.08 } } }}
+            >
+              {messages.map(m => <Message key={m.id} msg={m} />)}
+            </motion.div>
             
-            const msgDiv = document.createElement('div');
-            msgDiv.className = `message ${type}`;
-            
-            if (type === 'user') {
-                msgDiv.innerHTML = `
-                    <div class="avatar mono">YOU</div>
-                    <div class="msg-content">
-                        <div class="msg-header">
-                            <span class="sender mono">GUEST</span>
-                            <span class="timestamp mono">${getTime()}</span>
-                        </div>
-                        <div class="text"><p>${contentHTML}</p></div>
-                    </div>
-                `;
-            } else {
-                msgDiv.innerHTML = `
-                    <div class="avatar syne">AI</div>
-                    <div class="msg-content">
-                        <div class="msg-header">
-                            <span class="sender mono">FIXARA AI &middot; ${getTime()}</span>
-                        </div>
-                        <div class="text">${contentHTML.text}</div>
-                        <div class="source-chips">
-                            <button class="source-toggle mono" onclick="toggleSources(this)">
-                                <span>1 SOURCE CITED</span>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-                            </button>
-                            <div class="chips-container">
-                                <div class="chip mono">
-                                    <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
-                                    📄 ${contentHTML.source}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }
+            <AnimatePresence>
+              {isTyping && <TypingIndicator />}
+            </AnimatePresence>
+          </div>
 
-            // Insert before typing indicator
-            container.insertBefore(msgDiv, typingInd);
-            
-            // Trigger animation
-            setTimeout(() => {
-                msgDiv.classList.add('visible');
-                scrollToBottom();
-            }, 50);
-        }
+          <InputBar onSend={handleSend} isTyping={isTyping} />
+        </motion.div>
+      );
+    };
 
-        function sendMessage() {
-            const input = document.getElementById('chatInput');
-            const text = input.value.trim();
-            if (!text) return;
+    const App = () => {
+      const [sidebarOpen, setSidebarOpen] = useState(false);
 
-            // 1. Add User Message
-            appendMessage('user', text.replace(/\n/g, '<br>'));
-            
-            // Clean input
-            input.value = '';
-            autoResize(input);
-            input.focus();
+      return (
+        <motion.div 
+          initial={{ opacity: 0 }} 
+          animate={{ opacity: 1 }} 
+          transition={{ duration: 0.4 }}
+          className="w-full h-full flex flex-col relative z-10"
+        >
+          <Navbar onMenuClick={() => setSidebarOpen(true)} />
+          <div className="flex flex-1 overflow-hidden relative">
+            <Sidebar isOpen={sidebarOpen} setOpen={setSidebarOpen} />
+            <ChatArea />
+          </div>
+        </motion.div>
+      );
+    };
 
-            // 2. Show Typing Indicator
-            const typingInd = document.getElementById('typingMsg');
-            typingInd.style.display = 'flex';
-            setTimeout(() => typingInd.classList.add('visible'), 50);
-            scrollToBottom();
-
-            // 3. Simulate Network Delay & Add AI Message
-            setTimeout(() => {
-                typingInd.classList.remove('visible');
-                setTimeout(() => {
-                    typingInd.style.display = 'none';
-                    
-                    const response = demoResponses[responseIndex % demoResponses.length];
-                    responseIndex++;
-                    appendMessage('ai', response);
-                }, 300); // Wait for fade out
-            }, 1200);
-        }
-
-        // Drag and Drop Zone Logic
-        const dropZone = document.getElementById('uploadZone');
-        
-        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-            dropZone.addEventListener(eventName, preventDefaults, false);
-        });
-
-        function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
-
-        ['dragenter', 'dragover'].forEach(eventName => {
-            dropZone.addEventListener(eventName, () => dropZone.classList.add('dragover'), false);
-        });
-
-        ['dragleave', 'drop'].forEach(eventName => {
-            dropZone.addEventListener(eventName, () => dropZone.classList.remove('dragover'), false);
-        });
-
-        dropZone.addEventListener('drop', handleDrop, false);
-        dropZone.addEventListener('click', () => simulateUpload("Browse_Upload.pdf"));
-
-        function handleDrop(e) {
-            let dt = e.dataTransfer;
-            let files = dt.files;
-            if(files.length > 0) {
-                simulateUpload(files[0].name);
-            }
-        }
-
-        function simulateUpload(filename) {
-            const overlay = document.getElementById('indexingOverlay');
-            const fill = document.getElementById('progressFill');
-            const text = document.getElementById('indexingText');
-            
-            overlay.classList.add('active');
-            fill.style.width = '0%';
-            text.innerText = `INDEXING ${filename}...`;
-
-            // Animate progress
-            let progress = 0;
-            const interval = setInterval(() => {
-                progress += Math.random() * 15;
-                if(progress > 100) progress = 100;
-                fill.style.width = `${progress}%`;
-
-                if(progress === 100) {
-                    clearInterval(interval);
-                    text.innerText = `✓ INDEXED · ${Math.floor(Math.random()*2000)+500} chunks`;
-                    text.style.color = 'var(--accent-teal)';
-                    
-                    setTimeout(() => {
-                        overlay.classList.remove('active');
-                        // Add to list visually
-                        addDocumentToList(filename);
-                    }, 1500);
-                }
-            }, 200);
-        }
-
-        function addDocumentToList(filename) {
-            const list = document.getElementById('docList');
-            const chunks = Math.floor(Math.random()*2000)+500;
-            const docHTML = `
-                <div class="doc-card" style="opacity: 0; transform: translateY(-10px); transition: all 0.3s;">
-                    <div class="doc-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
-                    </div>
-                    <div class="doc-info">
-                        <div class="doc-name mono">${filename}</div>
-                        <div class="doc-meta mono"><div class="status-dot"></div>${chunks} chunks</div>
-                    </div>
-                </div>
-            `;
-            list.insertAdjacentHTML('afterbegin', docHTML);
-            setTimeout(() => {
-                list.firstElementChild.style.opacity = '1';
-                list.firstElementChild.style.transform = 'translateY(0)';
-            }, 50);
-            
-            // Update stats
-            const stats = document.querySelector('.repo-stats');
-            const oldChunks = parseInt(stats.innerText.split(' ')[0].replace(/,/g, ''));
-            const oldDocs = parseInt(stats.innerText.split('·')[1].trim().split(' ')[0]);
-            stats.innerHTML = `${(oldChunks + chunks).toLocaleString()} chunks &middot; ${oldDocs + 1} manuals`;
-        }
-
-    </script>
+    const root = createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
 </body>
 </html>
